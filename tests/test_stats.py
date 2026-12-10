@@ -445,6 +445,10 @@ class TestOutboxLifecycle(StatsCase):
         """失败保留本批（上报成功才删）；>3 天补报窗由服务端裁剪，客户端
         照常上报并在 204 后删行（不伪造日期、不无限囤积）。"""
         monkeypatch = self._mp
+        # 钉死时钟：本例用 T0-10天的条目测「失败保留+204删行」，靠真实时钟会
+        # 随时间推移越过 flush_once 内的 30 天裁剪窗 → 条目被 prune 成 idle，
+        # 误判成失败（2026-12-10 时间炸弹）。与本文件其他用例一致钉到 T0。
+        monkeypatch.setattr(statsmod, "_now", lambda: T0)
         _save_cfg(True, ENDPOINT)
         _enqueue_bulk(3, ts_iso=(T0 - datetime.timedelta(days=10)
                                 ).isoformat(timespec="seconds"),
