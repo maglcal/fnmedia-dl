@@ -36,6 +36,7 @@ if command -v rsync >/dev/null 2>&1; then
     --exclude='state/' --exclude='packaging/fpk/.build/' \
     --exclude='.tools/' --exclude='.playwright-cli/' --exclude='*.fpk' --exclude='.DS_Store' \
     --exclude='tests/' --exclude='.workbuddy/' \
+    --exclude='tools/rss_test_feed_server.py' \
     "${REPO_ROOT}/" "${STAGE}/app/repo/"
 else
   # 无 rsync 的环境（如 Windows Git Bash）：用 Python 等价复制
@@ -47,12 +48,22 @@ EXCLUDE_DIRS = {".venv", "__pycache__", ".git", "dist", "logs", "state",
                 ".build", ".tools", ".playwright-cli", "tests", "node_modules",
                 ".workbuddy"}
 EXCLUDE_NAMES = {".DS_Store"}
+# 相对路径精确排除（开发辅助脚本，不进发布包）
+EXCLUDE_REL = {"tools/rss_test_feed_server.py"}
 
 def ignore(directory, names):
     out = []
     d = Path(directory)
+    try:
+        rel = d.relative_to(src).as_posix()
+    except ValueError:
+        rel = ""
+    if rel == ".":
+        rel = ""
     for n in names:
         if n in EXCLUDE_NAMES:
+            out.append(n); continue
+        if (rel + "/" + n).lstrip("/") in EXCLUDE_REL:
             out.append(n); continue
         if (d / n).is_dir() and (n in EXCLUDE_DIRS or n.endswith(".fpk")):
             out.append(n); continue

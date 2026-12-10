@@ -162,6 +162,21 @@
   #startupScreen *,#startupScreen *::before,#startupScreen *::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
 </style>
+<style id="fsdk-theme-sync">
+/* 反馈面板跟随本页主题变量（明暗自适应）；SDK 样式运行时注入到 head 末尾，
+   这里用 !important 保证覆盖生效。不改共享 SDK 文件。 */
+#fsdk-root{
+  --fsdk-bg-soft:var(--bg) !important;--fsdk-card:var(--card) !important;
+  --fsdk-card2:var(--card) !important;--fsdk-line:var(--line) !important;
+  --fsdk-line-soft:var(--line) !important;--fsdk-text:var(--text) !important;
+  --fsdk-text2:var(--text) !important;--fsdk-muted:var(--muted) !important}
+#fsdk-root .fsdk-x:hover,#fsdk-root .fsdk-btn.ghost:hover{background:var(--bg) !important;border-color:var(--line) !important}
+#fsdk-root .fsdk-type:hover{border-color:var(--line) !important}
+#fsdk-root .fsdk-hint,#fsdk-root .fsdk-label i,
+#fsdk-root .fsdk-input::placeholder,#fsdk-root .fsdk-area::placeholder{color:var(--muted) !important}
+#fsdk-root .fsdk-mask{background:rgba(28,36,51,.45) !important}
+#fsdk-root .fsdk-toast{background:var(--text) !important;color:var(--card) !important;border-color:var(--line) !important}
+</style>
 </head>
 <body>
 
@@ -833,6 +848,7 @@ setTimeout(function () {
         data-endpoint="https://issue.imin.cc"
         data-plugin="fnmedia-dl"
         data-version="@VERSION@"
+        data-accent="#4f8ef7"
         data-privacy="反馈会提交到开发者服务器。请勿填写迅雷账号、密码、下载链接等敏感信息。"></script>
 </body>
 </html>
