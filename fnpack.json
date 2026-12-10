@@ -29,6 +29,19 @@
       "is_docker": false,
       "service_port": "",
       "releases": {
+        "0.2.0": {
+          "changelog": "RSS 订阅自动化：填 RSS/Atom 地址即定时轮询、命中规则自动下载，含三层去重与剧集去重、集数黑名单/只收最新集、PROPER-REPACK 多版本择优、遗漏检测与订阅组主备互补；新增飞牛统一反馈中心（反馈面板配色跟随页面主题、明暗自适应）；迅雷远程保存目录误挡修复。",
+          "updated_at": "2026-12-10T16:33:50+08:00",
+          "os_min_version": "1.2.0",
+          "packages": {
+            "all": {
+              "download_url": "https://github.com/maglcal/fnmedia-dl/releases/download/main-v0.2.0/fnmedia-dl-main-v0.2.0.fpk",
+              "sha256": "8522beb8dd2ad5513e436b118fc902b91b6bfa3e8038f25c344fcd7d11a1ccc5",
+              "size": 26651859,
+              "updated_at": "2026-12-10T16:33:50+08:00"
+            }
+          }
+        },
         "0.1.47": {
           "changelog": "迅雷远程通道保存目录误挡修复：0.1.46 的目录映射校验误把本机容器挂载当作远程设备文件系统边界，设备原生可见的保存目录被判「未映射进迅雷容器」阻止派发——现映射外路径原样放行、可达性交回设备侧下载目录树判定，宿主→容器路径自动换算保留（容器化引擎设备不受影响），本地直连通道校验不变。",
           "updated_at": "2026-11-19T18:35:00+08:00",
