@@ -6,7 +6,11 @@
 失败按源自动重试、回退官方源。
 
 config 的 update 段：
-  sources   [{name, type, ...}] 按序尝试，第一个可用为准。
+  sources   [{name, type, ...}] 并发查询全部源，取版本号最高者为准
+            （同版本保留排在前面的源，下载走国内镜像更快）。
+            源顺序只是「同版本时的优先级」，不是「命中第一个就停」：
+            镜像源漏同步新发行版时，若按第一个可用为准，会把旧版本当成
+            权威答案，用户永远检查不到新版本（0.2.1 事故根因）。
             type=gitee（国内优先，Gitee 镜像仓发行版）| repobox
             （base_url 留空自动跳过）| github（官方兜底）。
   timeout   单次请求超时秒（默认 15）
@@ -19,6 +23,7 @@ RepoBox 清单（镜像仓库根部 latest.json，由同步脚本生成）：
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import httpx
 
@@ -329,10 +334,80 @@ def _normalize(current: str, src: dict, info: dict, cfg: dict,
 
 # ------------------------------------------------------------ 入口
 
+def _fetch_all(sources: list[dict], client: httpx.Client, *,
+               timeout: float, retries: int, current: str
+               ) -> tuple[list[tuple[dict, dict]], list[str]]:
+    """并发查询全部源（单源仍内部重试 retries 次）。
+
+    返回 (按配置顺序排列的成功结果, 失败说明)。并发而非串行的理由：
+    既然要「问遍所有源」，串行会把最坏耗时叠成各源之和（一个源网络
+    黑洞就吃掉 timeout×retries），前端请求会被拖死；并发下总耗时
+    约等于最慢的那个源。"""
+    jobs = [(i, s) for i, s in enumerate(sources)
+            if _FETCHERS.get(s.get("type") or "")]
+    if not jobs:
+        return [], []
+    slots: list[tuple[dict, dict] | None] = [None] * len(sources)
+    errors: list[str] = []
+    with ThreadPoolExecutor(max_workers=min(4, len(jobs))) as pool:
+        futures = {
+            pool.submit(_FETCHERS[s["type"]], s, client, timeout=timeout,
+                        retries=retries, current=current): (i, s)
+            for i, s in jobs
+        }
+        for fut in as_completed(futures):
+            idx, src = futures[fut]
+            name = src.get("name") or src.get("type") or ""
+            try:
+                slots[idx] = (src, fut.result())
+            except SourceError as exc:
+                errors.append(f"源「{name}」不可用（{exc}）")
+    return [x for x in slots if x], errors
+
+
+def _pick_newest(results: list[tuple[dict, dict]]
+                 ) -> tuple[dict, dict]:
+    """从多个源的结果里挑版本最高的那份。
+
+    同版本不换源（保留配置里靠前的，通常就是国内镜像，下载更快）；
+    版本号为空（仓库暂无发行版）的源不参与竞争。"""
+    best_src, best = results[0]
+    best_ver = best.get("version") or ""
+    for src, info in results[1:]:
+        ver = info.get("version") or ""
+        if ver and _ver_newer(ver, best_ver):
+            best_src, best, best_ver = src, info, ver
+    return best_src, best
+
+
+def _notice(results: list[tuple[dict, dict]], best: tuple[dict, dict],
+            errors: list[str]) -> str:
+    """检查结果提示（仅在「有源不可用」或「用了非首选源」时出现）。
+
+    正常路径（首选源可用且版本最新）保持空串，不给用户添噪音。"""
+    best_name = best[0].get("name") or best[0].get("type") or ""
+    msgs = list(errors)
+    if errors:
+        msgs.append(f"已自动切换到备用源「{best_name}」完成检查，"
+                    f"更新流程不受影响")
+    first_src, first_info = results[0]
+    if best[0] is not first_src:
+        first_name = first_src.get("name") or first_src.get("type") or ""
+        first_ver = first_info.get("version") or "无"
+        best_ver = best[1].get("version") or ""
+        msgs.append(f"源「{first_name}」最新仅到 {first_ver}，"
+                    f"已按较新的「{best_name}」v{best_ver} 判定")
+    return "；".join(msgs)
+
+
 def check(cfg: dict, current: str,
           client: httpx.Client | None = None) -> dict:
-    """多源检查更新：按序尝试源，第一个成功者为准；
-    每个源内部重试 retries 次；全部失败抛 SourceError（含逐源原因）。"""
+    """多源检查更新：并发问遍所有源，取版本号最高者为准；
+    每个源内部重试 retries 次；全部失败才抛 SourceError（含逐源原因）。
+
+    为什么不是「第一个可用为准」：镜像源（Gitee / RepoBox）漏同步新发行版
+    时会稳稳返回旧版本，一旦它排在最前，检查结果就被钉死在旧版本上，
+    用户看到「已是最新」而实际早有新版（2026-12-11 0.2.1 事故）。"""
     own = client is None
     client = client or httpx.Client(trust_env=True)   # 官方源可走系统代理
     try:
@@ -342,24 +417,13 @@ def check(cfg: dict, current: str,
         upd = cfg.get("update") or {}
         timeout = float(upd.get("timeout") or 15)
         retries = int(upd.get("retries") or 2)
-        errors: list[str] = []
-        for src in sources:
-            fetch = _FETCHERS.get(src.get("type") or "")
-            if fetch is None:
-                continue
-            try:
-                info = fetch(src, client, timeout=timeout, retries=retries,
-                             current=current)
-                # 回退透明提示：前面的源失败才走到这里 → 告知已切换备用源及原因
-                notice = ""
-                if errors:
-                    used = src.get("name") or src.get("type") or ""
-                    notice = (f"{'；'.join(errors)}——已自动切换到备用源"
-                              f"「{used}」完成检查，更新流程不受影响")
-                return _normalize(current, src, info, cfg, notice=notice)
-            except SourceError as exc:
-                errors.append(f"源「{src.get('name') or src.get('type')}」不可用（{exc}）")
-        raise SourceError("全部更新源不可用：" + "；".join(errors))
+        results, errors = _fetch_all(sources, client, timeout=timeout,
+                                     retries=retries, current=current)
+        if not results:
+            raise SourceError("全部更新源不可用：" + "；".join(errors))
+        best = _pick_newest(results)
+        return _normalize(current, best[0], best[1], cfg,
+                          notice=_notice(results, best, errors))
     finally:
         if own:
             client.close()

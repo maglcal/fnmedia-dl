@@ -239,9 +239,14 @@ class TestMainVTagFormat(unittest.TestCase):
 class TestCheck(unittest.TestCase):
     def test_repobox_success(self):
         def handler(req: httpx.Request) -> httpx.Response:
-            self.assertIn("/raw/fnmedia-dl/latest.json", str(req.url))
-            self.assertEqual(req.headers.get("authorization"), "Bearer rbx_test")
-            return httpx.Response(200, json=MANIFEST)
+            # 多源取最新 ⇒ 两个源都会被并发查询；此处只校验 repobox 那一路，
+            # GitHub 返回同版本，胜者仍保留排在前面的 repobox
+            if "/raw/fnmedia-dl/latest.json" in str(req.url):
+                self.assertEqual(req.headers.get("authorization"),
+                                 "Bearer rbx_test")
+                return httpx.Response(200, json=MANIFEST)
+            return httpx.Response(200, json={"tag_name": "v0.2.0",
+                                             "assets": []})
 
         d = updatesrc.check(CFG, "0.1.0", client=_client(handler))
         self.assertTrue(d["ok"])
@@ -464,6 +469,86 @@ class TestGiteeSource(unittest.TestCase):
         d = updatesrc.check(CFG_GITEE, "0.1.0", client=_client(handler))
         fpk = next(a for a in d["assets"] if a["name"].endswith(".fpk"))
         self.assertEqual(fpk["sha256"], "ab" * 32)
+
+
+class TestNewestWinsAcrossSources(unittest.TestCase):
+    """多源取最新：镜像源漏同步新发行版时，不能把旧版本当成权威答案。
+
+    事故背景（2026-12-11）：默认源顺序 gitee → github，旧逻辑「第一个
+    可用的源为准」，而 Gitee 镜像只同步到 main-v0.1.47（0.2.0 / 0.2.1
+    的发行版没建）→ 检查更新永远返回 0.1.47、页面显示「已是最新」，
+    用户已装的 0.2.0 再也看不到 0.2.1。修法：问遍所有源，取版本最高者。"""
+
+    STALE = {"version": "0.1.47", "tag": "main-v0.1.47", "notes": "旧镜像",
+             "assets": []}
+    NEWER = {
+        "tag_name": "main-v0.2.1",
+        "html_url": "https://github.com/maglcal/fnmedia-dl/releases/tag/"
+                    "main-v0.2.1",
+        "body": "关于页赞赏入口",
+        "assets": [{"name": "fnmedia-dl-main-v0.2.1.fpk",
+                    "browser_download_url":
+                        "https://github.com/maglcal/fnmedia-dl/releases/"
+                        "download/main-v0.2.1/fnmedia-dl-main-v0.2.1.fpk",
+                    "size": 26791604}],
+    }
+
+    def test_stale_mirror_does_not_mask_newer_source(self):
+        def handler(req: httpx.Request) -> httpx.Response:
+            u = str(req.url)
+            if "mirror.example.com" in u:              # 镜像：只有旧版本
+                return httpx.Response(200, json=self.STALE)
+            if u.endswith("/releases/latest"):         # 官方：有新版本
+                return httpx.Response(200, json=self.NEWER)
+            return httpx.Response(404)
+
+        d = updatesrc.check(CFG, "0.2.0", client=_client(handler))
+        self.assertEqual(d["latest"], "0.2.1")
+        self.assertTrue(d["has_update"])               # 不再被旧镜像钉住
+        self.assertEqual(d["source"], "github")
+        # 透明说明：镜像滞后要写明，不能静默换源
+        self.assertIn("0.1.47", d["notice"])
+        self.assertIn("repobox", d["notice"])
+        self.assertIn("github", d["notice"])
+
+    def test_same_version_keeps_first_source(self):
+        # 同版本不换源：保留排在前面的（国内镜像下载更快）
+        def handler(req: httpx.Request) -> httpx.Response:
+            u = str(req.url)
+            if "mirror.example.com" in u:
+                return httpx.Response(200, json=MANIFEST)
+            return httpx.Response(200, json=GH_RELEASE)
+
+        d = updatesrc.check(CFG, "0.1.0", client=_client(handler))
+        self.assertEqual(d["latest"], "0.2.0")
+        self.assertEqual(d["source"], "repobox")
+        self.assertEqual(d["notice"], "")
+
+    def test_one_source_down_other_serves_newer(self):
+        # 首选源整体不可用，备源有更新 → 照常报出新版本（不能因首选失败就返回无更新）
+        def handler(req: httpx.Request) -> httpx.Response:
+            if "mirror.example.com" in str(req.url):
+                return httpx.Response(503)
+            if str(req.url).endswith("/releases/latest"):
+                return httpx.Response(200, json=self.NEWER)
+            return httpx.Response(404)
+
+        d = updatesrc.check(CFG, "0.2.0", client=_client(handler))
+        self.assertEqual(d["latest"], "0.2.1")
+        self.assertTrue(d["has_update"])
+        self.assertIn("已自动切换到备用源", d["notice"])
+
+    def test_current_newest_no_update(self):
+        # 已经是最高版本：has_update=False（防止「有源返回旧版本反而报更新」）
+        def handler(req: httpx.Request) -> httpx.Response:
+            u = str(req.url)
+            if "mirror.example.com" in u:
+                return httpx.Response(200, json=self.STALE)
+            return httpx.Response(200, json=self.NEWER)
+
+        d = updatesrc.check(CFG, "0.2.1", client=_client(handler))
+        self.assertEqual(d["latest"], "0.2.1")
+        self.assertFalse(d["has_update"])
 
 
 class TestFallbackNotice(unittest.TestCase):
