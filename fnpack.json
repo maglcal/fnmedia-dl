@@ -31,14 +31,14 @@
       "releases": {
         "0.2.2": {
           "changelog": "检查更新修复（0.2.1 装不上的根因）：原为「按源顺序取第一个可用的」，Gitee 镜像源只同步到 0.1.47 时检查结果被钉在旧版本上——装 0.2.0 的用户点检查更新恒显示已是最新。现改为并发问遍所有源、按版本号取最高，同版本保留靠前的国内源；镜像滞后或换源时界面明确说明原因。",
-          "updated_at": "2026-12-11T12:45:00+08:00",
+          "updated_at": "2026-12-11T13:37:00+08:00",
           "os_min_version": "1.2.0",
           "packages": {
             "all": {
               "download_url": "https://github.com/maglcal/fnmedia-dl/releases/download/main-v0.2.2/fnmedia-dl-main-v0.2.2.fpk",
-              "sha256": "fdea2b8d6772f43cb1ab0349f52b0cc7f6f34e261a4dc8addae65a96db389264",
-              "size": 26782541,
-              "updated_at": "2026-12-11T12:45:00+08:00"
+              "sha256": "f2b5952173cb7eb9c8bc139175875d28c0bb924027bc89c0320d366cc5f9a46c",
+              "size": 26784914,
+              "updated_at": "2026-12-11T13:37:00+08:00"
             }
           }
         },
