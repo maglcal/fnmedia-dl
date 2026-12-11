@@ -2018,8 +2018,20 @@ function renderRssItems(items) {
   const close = $("#rewardClose");
   const img = $("#rewardImg");
   if (!wrap || !modal || !btn || !close || !img) return;
-  const hide = () => { modal.hidden = true; };
-  const open = () => { img.src = "static/reward.png"; modal.hidden = false; };
+  const box = modal.querySelector(".reward-box");
+  const hide = () => {
+    modal.hidden = true;
+    if (box) box.classList.remove("is-flipping");
+  };
+  const open = () => {
+    img.src = "static/reward.png";
+    modal.hidden = false;
+    if (!box) return;
+    // 先移除再强制回流，保证每次点开都重新播放翻转，而不是沿用上一次状态
+    box.classList.remove("is-flipping");
+    void box.offsetWidth;
+    box.classList.add("is-flipping");
+  };
   btn.addEventListener("click", open);
   close.addEventListener("click", hide);
   modal.addEventListener("click", (e) => { if (e.target === modal) hide(); });

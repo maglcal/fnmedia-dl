@@ -2,7 +2,7 @@
 """赞赏入口回归（0.2.2）。
 
 用户定稿的原则：只放关于页内、不自动弹/不悬浮/无红点；
-入口改为独立暖色卡片 + 明确按钮，避免小字胶囊被忽略；
+入口保持紧凑暖色卡片，不占满整行；弹窗以卡片翻转呈现；
 弹窗仅码 + 两行说明 + 关闭，Esc/点遮罩可关；
 图片缺失时整个入口不渲染（防 sparkkeeper 0.2.0-35 那种死按钮）。
 文案不得出现「打赏/捐赠/赞助/必须」等施压字眼。
@@ -112,13 +112,26 @@ class TestRewardBehavior(unittest.TestCase):
         self.assertIn(".about-thanks[hidden]", css)
         self.assertIn("display: none !important", css)
 
-    def test_10_entry_is_visually_prominent(self):
-        """入口必须是独立暖色卡片和实心按钮，不能退回小字描边胶囊。"""
+    def test_10_entry_is_compact_but_visible(self):
+        """入口是紧凑暖色卡片：保持可见，但不能占满整行。"""
         css = _css()
+        self.assertIn("width: fit-content", css)
         self.assertIn("background: var(--warn-bg)", css)
-        self.assertIn("font-size: 15px", css)
+        self.assertIn("font-size: 13.5px", css)
         self.assertIn("background: var(--warn)", css)
         self.assertIn("查看赞赏码", _html())
+
+    def test_11_modal_uses_flip_animation(self):
+        """赞赏弹窗通过 3D 翻转呈现，且每次打开都强制重新播放。"""
+        css = _css()
+        js = _js()
+        self.assertIn('class="modal reward-modal"', _html())
+        self.assertIn("perspective: 1200px", css)
+        self.assertIn(".reward-box.is-flipping", css)
+        self.assertIn("@keyframes reward-flip-in", css)
+        self.assertIn("rotateY(-110deg)", css)
+        self.assertIn('box.classList.add("is-flipping")', js)
+        self.assertIn("void box.offsetWidth", js)
 
 
 if __name__ == "__main__":
