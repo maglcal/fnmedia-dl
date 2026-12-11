@@ -1,0 +1,61 @@
+name: 补传发行资产
+
+# 用途：国内上行到 uploads.github.com 常年几十 KB/s，26MB 的 fpk 传不完。
+# 本工作流在 GitHub Runner（同机房）里从 Gitee 镜像下载资产、再上传到指定
+# 发行版，秒级完成。仅手动触发，不参与 CI。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 发行版 tag（如 main-v0.2.2）
+        required: true
+      release_id:
+        description: 发行版 ID（draft 也必须用它，按 tag 查不到 draft）
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 从 Gitee 镜像取资产
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          base="https://gitee.com/maglcal/fnmedia-dl/releases/download/${TAG}"
+          for f in "fnmedia-dl-${TAG}.fpk" "fnmedia-dl-${TAG}.fpk.sha256"; do
+            echo "下载 ${f}"
+            curl -fSL --retry 3 --retry-delay 2 -o "out/${f}" "${base}/${f}"
+          done
+          sha256sum out/*
+
+      - name: 上传到发行版
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RID: ${{ inputs.release_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # 已存在的同名资产先删，避免重复上传报 422
+          existing=$(gh api "repos/${REPO}/releases/${RID}/assets" \
+                       --jq '.[].name' || true)
+          for f in out/*; do
+            name=$(basename "$f")
+            if echo "$existing" | grep -qx "$name"; then
+              aid=$(gh api "repos/${REPO}/releases/${RID}/assets" \
+                      --jq ".[] | select(.name==\"${name}\") | .id")
+              gh api -X DELETE "repos/${REPO}/releases/assets/${aid}"
+            fi
+            # 二进制不走 gh api --input（会被当 JSON 解析），直接 curl 传
+            curl -fsS -X POST \
+              -H "Authorization: token ${GH_TOKEN}" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @"$f" \
+              "https://uploads.github.com/repos/${REPO}/releases/${RID}/assets?name=${name}" \
+              -o /tmp/asset.json
+            echo "${name}: $(jq -r '.name + " " + (.size|tostring) + " B"' /tmp/asset.json)"
+          done
