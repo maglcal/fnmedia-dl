@@ -29,6 +29,19 @@
       "is_docker": false,
       "service_port": "",
       "releases": {
+        "0.2.1": {
+          "changelog": "关于页最末新增「用得顺手的话，请我喝杯咖啡」赞赏入口：点开弹窗展示微信赞赏码，不自动弹/不悬浮，赞赏码缺失时入口整个隐藏。",
+          "updated_at": "2026-12-11T11:03:13+08:00",
+          "os_min_version": "1.2.0",
+          "packages": {
+            "all": {
+              "download_url": "https://github.com/maglcal/fnmedia-dl/releases/download/main-v0.2.1/fnmedia-dl-main-v0.2.1.fpk",
+              "sha256": "5a8ed5cba6969bdbe92fff3cd2c72d52f07222ef18c5cbb8966eb77c01344784",
+              "size": 26791604,
+              "updated_at": "2026-12-11T11:03:13+08:00"
+            }
+          }
+        },
         "0.2.0": {
           "changelog": "RSS 订阅自动化：填 RSS/Atom 地址即定时轮询、命中规则自动下载，含三层去重与剧集去重、集数黑名单/只收最新集、PROPER-REPACK 多版本择优、遗漏检测与订阅组主备互补；新增飞牛统一反馈中心（反馈面板配色跟随页面主题、明暗自适应）；迅雷远程保存目录误挡修复。",
           "updated_at": "2026-12-10T16:33:50+08:00",
