@@ -677,8 +677,19 @@
         <li class="sign">很庆幸曾经遇见你，遗憾的是只是遇见你——许诺</li>
       </ul>
       <div class="about-thanks" id="aboutThanks" hidden>
-        <span>用得顺手的话，</span>
-        <button class="thanks-btn" id="rewardBtn" type="button">请我喝杯咖啡</button>
+        <div class="thanks-copy">
+          <div class="thanks-title">
+            <svg class="thanks-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 8h12v6.5A4.5 4.5 0 0 1 11.5 19h-3A4.5 4.5 0 0 1 4 14.5V8Z"/>
+              <path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16M7 4v1M11 3v2M15 4v1"/>
+            </svg>
+            <span>请我喝杯咖啡</span>
+          </div>
+          <div class="thanks-desc">用得顺手的话，纯属心意，金额随意。</div>
+        </div>
+        <button class="thanks-btn" id="rewardBtn" type="button" aria-describedby="aboutThanks">
+          查看赞赏码 <span aria-hidden="true">→</span>
+        </button>
       </div>
       <div class="actions">
         <button class="btn" id="updateCheckBtn">检查更新</button>

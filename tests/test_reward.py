@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""赞赏入口回归（0.2.1）。
+"""赞赏入口回归（0.2.2）。
 
-用户定稿的克制原则：只放关于页最末、不自动弹/不悬浮/无红点；
-入口 11.5px 小字描边胶囊；弹窗仅码 + 两行说明 + 关闭，Esc/点遮罩可关；
+用户定稿的原则：只放关于页内、不自动弹/不悬浮/无红点；
+入口改为独立暖色卡片 + 明确按钮，避免小字胶囊被忽略；
+弹窗仅码 + 两行说明 + 关闭，Esc/点遮罩可关；
 图片缺失时整个入口不渲染（防 sparkkeeper 0.2.0-35 那种死按钮）。
 文案不得出现「打赏/捐赠/赞助/必须」等施压字眼。
 
@@ -33,7 +34,7 @@ def _css() -> str:
 def _reward_html(html: str) -> str:
     """只取赞赏相关的两段 HTML，避免误判页面其他文案。"""
     chunks = []
-    m = re.search(r'<div class="about-thanks".*?</div>', html, re.S)
+    m = re.search(r'<div class="about-thanks".*?(?=\n\s*<div class="actions">)', html, re.S)
     if m:
         chunks.append(m.group(0))
     m = re.search(r'<div id="rewardModal".*?\n</div>\n\n<div id="dirPicker"', html, re.S)
@@ -110,6 +111,14 @@ class TestRewardBehavior(unittest.TestCase):
         css = _css()
         self.assertIn(".about-thanks[hidden]", css)
         self.assertIn("display: none !important", css)
+
+    def test_10_entry_is_visually_prominent(self):
+        """入口必须是独立暖色卡片和实心按钮，不能退回小字描边胶囊。"""
+        css = _css()
+        self.assertIn("background: var(--warn-bg)", css)
+        self.assertIn("font-size: 15px", css)
+        self.assertIn("background: var(--warn)", css)
+        self.assertIn("查看赞赏码", _html())
 
 
 if __name__ == "__main__":
