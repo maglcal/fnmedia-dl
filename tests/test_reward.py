@@ -2,7 +2,7 @@
 """赞赏入口回归（0.2.2）。
 
 用户定稿的原则：只放关于页内、不自动弹/不悬浮/无红点；
-入口保持紧凑暖色卡片，不占满整行；弹窗以卡片翻转呈现；
+入口保持紧凑中性卡片并沿用页面主色，不占满整行；弹窗以卡片翻转呈现；
 弹窗仅码 + 两行说明 + 关闭，Esc/点遮罩可关；
 图片缺失时整个入口不渲染（防 sparkkeeper 0.2.0-35 那种死按钮）。
 文案不得出现「打赏/捐赠/赞助/必须」等施压字眼。
@@ -112,13 +112,18 @@ class TestRewardBehavior(unittest.TestCase):
         self.assertIn(".about-thanks[hidden]", css)
         self.assertIn("display: none !important", css)
 
-    def test_10_entry_is_compact_but_visible(self):
-        """入口是紧凑暖色卡片：保持可见，但不能占满整行。"""
+    def test_10_entry_is_compact_and_theme_aligned(self):
+        """入口保持紧凑，且配色沿用页面蓝灰主色，不能另起暖色体系。"""
         css = _css()
-        self.assertIn("width: fit-content", css)
-        self.assertIn("background: var(--warn-bg)", css)
+        block = re.search(r"\.about-thanks \{.*?\}", css, re.S)
+        self.assertIsNotNone(block, "缺少 .about-thanks 样式")
+        self.assertIn("width: fit-content", block.group(0))
+        self.assertIn("background: var(--bg)", block.group(0))
+        self.assertIn("border: 1px solid var(--line)", block.group(0))
+        self.assertNotIn("--warn", block.group(0))
         self.assertIn("font-size: 13.5px", css)
-        self.assertIn("background: var(--warn)", css)
+        self.assertIn("color: var(--primary)", css)
+        self.assertIn("background: var(--primary)", css)
         self.assertIn("查看赞赏码", _html())
 
     def test_11_modal_uses_flip_animation(self):
