@@ -33,6 +33,7 @@ if command -v rsync >/dev/null 2>&1; then
   rsync -a --delete \
     --exclude='.venv/' --exclude='__pycache__/' --exclude='*.pyc' \
     --exclude='.git/' --exclude='dist/' --exclude='logs/' \
+    --exclude='.pytest_cache/' \
     --exclude='state/' --exclude='packaging/fpk/.build/' \
     --exclude='.tools/' --exclude='.playwright-cli/' --exclude='*.fpk' --exclude='.DS_Store' \
     --exclude='tests/' --exclude='.workbuddy/' \
@@ -45,6 +46,7 @@ import shutil, sys
 from pathlib import Path
 src, dst = Path(sys.argv[1]), Path(sys.argv[2])
 EXCLUDE_DIRS = {".venv", "__pycache__", ".git", "dist", "logs", "state",
+                ".pytest_cache", ".ruff_cache", ".mypy_cache",
                 ".build", ".tools", ".playwright-cli", "tests", "node_modules",
                 ".workbuddy"}
 EXCLUDE_NAMES = {".DS_Store"}
