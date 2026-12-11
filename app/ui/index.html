@@ -676,6 +676,10 @@
         <li>本插件为个人自用的第三方实现，与迅雷官方无关。</li>
         <li class="sign">很庆幸曾经遇见你，遗憾的是只是遇见你——许诺</li>
       </ul>
+      <div class="about-thanks" id="aboutThanks" hidden>
+        <span>用得顺手的话，</span>
+        <button class="thanks-btn" id="rewardBtn" type="button">请我喝杯咖啡</button>
+      </div>
       <div class="actions">
         <button class="btn" id="updateCheckBtn">检查更新</button>
         <button class="btn primary" id="updateRunBtn" hidden>一键更新</button>
@@ -701,6 +705,18 @@
     </div>
   </section>
 </main>
+
+<div id="rewardModal" class="modal" hidden>
+  <div class="modal-box reward-box" role="dialog" aria-modal="true" aria-label="赞赏作者">
+    <div class="modal-head">
+      <h3 id="rewardTitle">赞赏作者</h3>
+      <button type="button" id="rewardClose" class="btn ghost">关闭</button>
+    </div>
+    <img id="rewardImg" alt="赞赏二维码" />
+    <p class="reward-cap" id="rewardText">纯粹心意，金额随意。赞赏不会解锁什么，也不影响任何功能与更新。</p>
+    <p class="reward-hint" id="rewardHint">微信扫码</p>
+  </div>
+</div>
 
 <div id="dirPicker" class="modal" hidden>
   <div class="modal-box" role="dialog" aria-modal="true" aria-label="选择保存目录">

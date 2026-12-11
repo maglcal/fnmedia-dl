@@ -2008,6 +2008,30 @@ function renderRssItems(items) {
   });
 }
 
+/* ---------------- 赞赏入口（关于页最末，克制不打扰） ----------------
+   图片可用才显示按钮，避免赏码缺失时留个点了没反应的死按钮；
+   弹窗点击时才赋 img.src，不占首屏；Esc / 点遮罩关闭。 */
+(function initReward() {
+  const wrap = $("#aboutThanks");
+  const modal = $("#rewardModal");
+  const btn = $("#rewardBtn");
+  const close = $("#rewardClose");
+  const img = $("#rewardImg");
+  if (!wrap || !modal || !btn || !close || !img) return;
+  const hide = () => { modal.hidden = true; };
+  const open = () => { img.src = "static/reward.png"; modal.hidden = false; };
+  btn.addEventListener("click", open);
+  close.addEventListener("click", hide);
+  modal.addEventListener("click", (e) => { if (e.target === modal) hide(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.hidden) hide();
+  });
+  const probe = new Image();
+  probe.onload = () => { wrap.hidden = false; };
+  probe.onerror = () => { wrap.hidden = true; };
+  probe.src = "static/reward.png";
+})();
+
 /* ---------------- init ----------------
    顶层执行到这说明脚本未被中途异常带崩；给页面看门狗一个就绪信号。
    看门狗见 index.html 尾部（脚本没跑起来时给用户明确提示而不是静默残废）。 */

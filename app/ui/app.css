@@ -226,6 +226,24 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: .7; }
 .about-list li.sign { list-style: none; margin-left: -20px; color: var(--muted); font-style: italic; }
 .about-list a { color: var(--primary); text-decoration: none; }
 .about-list a:hover { text-decoration: underline; }
+
+/* 赞赏入口：只放关于页最末，克制不打扰；码缺失时入口整个隐藏（防死按钮） */
+.about-thanks { display: flex; align-items: center; gap: 8px; margin: 12px 0 0;
+  font-size: 11.5px; color: var(--muted); flex-wrap: wrap; }
+.about-thanks[hidden] { display: none !important; }
+.thanks-btn { font: inherit; font-size: 11.5px; color: var(--muted);
+  background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  padding: 3px 10px; cursor: pointer; }
+.thanks-btn:hover { color: var(--primary); border-color: var(--primary); background: var(--bg); }
+.reward-box { max-width: 322px; align-items: center; text-align: center; }
+.reward-box img { display: block; width: 212px; height: 212px; object-fit: contain;
+  margin: 0 auto; border-radius: var(--radius-sm); background: #fff; }
+.reward-cap { margin: 12px 0 0; font-size: 11.5px; line-height: 1.75; color: var(--text); }
+.reward-hint { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+@media (max-width: 520px) {
+  .reward-box img { width: 200px; height: 200px; }
+  .reward-cap { font-size: 12px; }
+}
 .tag {
   padding: 3px 10px; border-radius: 7px;
   font-size: 11.5px; font-weight: 500;
